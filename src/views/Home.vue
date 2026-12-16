@@ -27,8 +27,30 @@
           >
         </div>
       </div>
-      <el-form :inline="true" size="small">
-        <el-form-item label="筛选时间段" size="mini">
+      <el-form :inline="true" size="small" class="search-form">
+        <el-form-item label="车牌搜索" class="fi-vehicle">
+          <el-select
+            v-model="form.VehicleId"
+            filterable
+            remote
+            clearable
+            :remote-method="searchBusCar"
+            :loading="vehicleLoading"
+            placeholder="输入车牌号模糊搜索"
+            @focus="onVehicleFocus"
+          >
+            <el-option
+              v-for="item in vehicleList"
+              :key="item.Id"
+              :label="
+                item.VehicleNo || item.CarNo || item.Name || item.Vehicle_Name
+              "
+              :value="item.Id"
+            >
+            </el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="筛选时间段">
           <el-date-picker
             v-model="form.datetimerange"
             format="yyyy-MM-dd HH:mm:ss"
@@ -40,7 +62,7 @@
           >
           </el-date-picker>
         </el-form-item>
-        <el-form-item label="订单状态" size="mini">
+        <el-form-item label="订单状态">
           <el-select v-model="form.OrderStatus" placeholder="请选择">
             <el-option
               v-for="item in busOrderStateList"
@@ -51,8 +73,17 @@
             </el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="巴士路线" size="mini">
-          <el-select v-model="form.LineId" placeholder="请选择">
+        <el-form-item label="巴士路线">
+          <el-select
+            v-model="form.LineId"
+            filterable
+            remote
+            clearable
+            :remote-method="searchBusLine"
+            :loading="lineLoading"
+            placeholder="输入线路名称模糊搜索"
+            @focus="onLineFocus"
+          >
             <el-option
               v-for="item in busLineList"
               :key="item.Id"
@@ -62,7 +93,7 @@
             </el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="付款状态" size="mini">
+        <el-form-item label="付款状态">
           <el-select v-model="form.PayStatus" placeholder="请选择">
             <el-option
               v-for="item in busPayStatusList"
@@ -73,16 +104,54 @@
             </el-option>
           </el-select>
         </el-form-item>
+        <el-form-item label="手机号">
+          <el-input
+            v-model="form.PassengerPhone"
+            placeholder="乘客手机号"
+            clearable
+            maxlength="11"
+            @keyup.enter.native="getDataList"
+          >
+          </el-input>
+        </el-form-item>
+        <el-form-item label="订单号">
+          <el-input
+            v-model="form.OrderNo"
+            placeholder="订单号"
+            clearable
+            @keyup.enter.native="getDataList"
+          >
+          </el-input>
+        </el-form-item>
 
-        <el-form-item size="mini">
+        <el-form-item>
           <el-button type="primary" @click="getDataList" size="mini"
             >查询</el-button
           >
           <el-button @click="handleReset" size="mini">重置</el-button>
+          <el-button
+            type="success"
+            icon="el-icon-download"
+            :loading="downloadLoading"
+            @click="handleDownloadPassengers"
+            size="mini"
+            >下载乘车人</el-button
+          >
         </el-form-item>
       </el-form>
 
-      <el-table :data="tableData" border size="mini" style="width: 100%">
+      <el-table
+        :data="tableData"
+        border
+        size="mini"
+        style="width: 100%; margin-top: 10px"
+      >
+        <el-table-column
+          prop="OrderNo"
+          label="订单号"
+          width="160"
+          align="center"
+        />
         <el-table-column
           prop="PassengerPhone"
           label="乘客信息"
@@ -93,9 +162,15 @@
         <el-table-column
           prop="Driver_Phone"
           label="司机手机号"
+          width="100"
           align="center"
         />
-        <el-table-column prop="Vehicle_Name" label="车牌号" align="center" />
+        <el-table-column
+          prop="Vehicle_Name"
+          label="车牌号"
+          align="center"
+          width="100"
+        />
         <el-table-column prop="AdultNum" label="实到人数" align="center" />
         <el-table-column
           prop="OrderSource_Name"
@@ -110,6 +185,7 @@
         <el-table-column
           prop="DepartureTime_DateTime"
           label="出发时间"
+          width="140"
           align="center"
         />
         <el-table-column
@@ -121,22 +197,28 @@
         <el-table-column
           prop="StatingLocation_Name"
           label="出发地点"
-          width="220"
+          width="200"
           align="center"
         />
         <el-table-column
           prop="EndLocation_Name"
           label="到达地点"
-          width="220"
+          width="200"
           align="center"
         />
-        <el-table-column prop="Member_Name" label="下单人姓名" align="center" />
+        <el-table-column
+          prop="Member_Name"
+          label="下单人姓名"
+          align="center"
+          width="120"
+        />
         <el-table-column
           prop="Member_Phone"
           label="下单人手机号"
+          width="140"
           align="center"
         />
-        <el-table-column fixed="right" label="操作" width="120" align="center">
+        <el-table-column fixed="right" label="操作" width="230" align="center">
           <template slot-scope="scope">
             <el-button @click="handleDetail(scope.row)" type="text" size="small"
               >查看</el-button
@@ -146,14 +228,14 @@
             >
             <el-button
               @click="handleCancelRefund(scope.row)"
-              v-if="scope.row.PayStatus === 1"
+              v-if="scope.row.PayStatus === 1 || scope.row.PayStatus === 3"
               type="text"
               size="small"
               >取消退款</el-button
             >
             <el-button
               @click="handleTsRefund(scope.row)"
-              v-if="scope.row.PayStatus === 1"
+              v-if="scope.row.PayStatus === 1 || scope.row.PayStatus === 3"
               type="text"
               size="small"
               >特殊退款</el-button
@@ -620,7 +702,6 @@
                 size="mini"
                 placeholder="姓名"
                 class="pax__name"
-                disabled
               />
               <el-input
                 v-model="item.Phone"
@@ -628,14 +709,12 @@
                 maxlength="11"
                 placeholder="手机号"
                 class="pax__phone"
-                disabled
               />
               <el-input
                 v-model="item.IdCard"
                 size="mini"
                 placeholder="身份证号"
                 class="pax__idcard"
-                disabled
               />
               <el-button
                 v-if="editPassengers.length > 1"
@@ -788,9 +867,16 @@ export default {
         OrderStatus: null,
         LineId: null,
         PayStatus: null,
+        VehicleId: null,
+        PassengerPhone: '',
+        OrderNo: '',
       },
       tableData: [],
       loading: false,
+      downloadLoading: false,
+      vehicleList: [], // 车牌搜索下拉
+      vehicleLoading: false,
+      lineLoading: false,
       busOrderStateList: [], //订单状态
       busLineList: [], //巴士路线
       busPayStatusList: [], //付款状态
@@ -800,6 +886,7 @@ export default {
         LineId: null,
         PayStatus: null,
         OrderStatus: null,
+        VehicleId: null,
         StartDepartureTime: null,
         EndDepartureTime: null,
         StartCreateTime: null,
@@ -1047,15 +1134,124 @@ export default {
         this.loading = false
       }
     },
+    // 线路下拉首次展开时先加载全部，后续输入走模糊搜索
+    onLineFocus() {
+      if (!this.busLineList.length) this.searchBusLine('')
+    },
+    // 巴士线路模糊搜索：GET /BusOrder/GetBusLineList，keyword 匹配线路名称
+    async searchBusLine(keyword) {
+      this.lineLoading = true
+      try {
+        const data = await request({
+          url: '/BusOrder/GetBusLineList',
+          method: 'get',
+          params: { keyword: keyword || '' },
+          silent: true,
+        })
+        const list = data && data.data
+        this.busLineList = Array.isArray(list)
+          ? list
+          : (list && list.data) || []
+      } catch (e) {
+        this.busLineList = []
+      } finally {
+        this.lineLoading = false
+      }
+    },
+    // 车牌下拉首次展开时先加载全部，后续输入走模糊搜索
+    onVehicleFocus() {
+      if (!this.vehicleList.length) this.searchBusCar('')
+    },
+    // 车牌模糊搜索：POST /BusOrder/GetBusCarList，keyword 匹配车牌
+    async searchBusCar(keyword) {
+      this.vehicleLoading = true
+      try {
+        const data = await request({
+          url: '/BusOrder/GetBusCarList',
+          method: 'post',
+          data: { keyword: keyword || '' },
+          silent: true,
+        })
+        const list = data && data.data
+        this.vehicleList = Array.isArray(list)
+          ? list
+          : (list && list.data) || []
+      } catch (e) {
+        this.vehicleList = []
+      } finally {
+        this.vehicleLoading = false
+      }
+    },
+    // 下载乘车人：按当前筛选条件导出 Excel
+    async handleDownloadPassengers() {
+      const params = {
+        StartCreateTime: null,
+        EndCreateTime: null,
+        OrderStatus: this.form.OrderStatus,
+        LineId: this.form.LineId,
+        PayStatus: this.form.PayStatus,
+        VehicleId: this.form.VehicleId,
+      }
+      if (this.form.datetimerange && this.form.datetimerange.length > 0) {
+        params.StartCreateTime = this.form.datetimerange[0]
+        params.EndCreateTime = this.form.datetimerange[1]
+      }
+      this.downloadLoading = true
+      try {
+        const blob = await request({
+          url: '/BusOrder/GetBusPassengerDownExcel',
+          method: 'post',
+          data: params,
+          responseType: 'blob',
+          loading: true,
+          silent: true,
+          noDuplicate: false,
+        })
+        // 后端异常时可能仍返回 JSON，这里识别后给出提示，避免下载出损坏文件
+        if (blob && blob.type && blob.type.indexOf('json') > -1) {
+          const text = await blob.text()
+          let msg = '下载失败'
+          try {
+            msg = JSON.parse(text).msg || msg
+          } catch (e) {
+            /* 非 JSON，保留默认提示 */
+          }
+          this.$message.error(msg)
+          return
+        }
+        const url = window.URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download =
+          '乘车人列表_' +
+          this.formatDate(new Date()).replace(/[-: ]/g, '') +
+          '.xlsx'
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        window.URL.revokeObjectURL(url)
+        this.$message.success('下载成功')
+      } catch (e) {
+        this.$message.error('下载失败，请稍后重试')
+      } finally {
+        this.downloadLoading = false
+      }
+    },
     // 重置筛选条件并重新查询
     handleReset() {
       this.form.datetimerange = []
       this.form.OrderStatus = null
       this.form.LineId = null
       this.form.PayStatus = null
+      this.form.VehicleId = null
+      this.form.PassengerPhone = ''
+      this.form.OrderNo = ''
       this.listParams.OrderStatus = null
       this.listParams.LineId = null
       this.listParams.PayStatus = null
+      this.listParams.VehicleId = null
+      this.listParams.PassengerPhone = null
+      this.listParams.OrderNo = null
       this.listParams.StartCreateTime = null
       this.listParams.EndCreateTime = null
       this.listParams.pageIndex = 1
@@ -1076,6 +1272,13 @@ export default {
       this.listParams.OrderStatus = this.form.OrderStatus
       this.listParams.LineId = this.form.LineId
       this.listParams.PayStatus = this.form.PayStatus
+      this.listParams.VehicleId = this.form.VehicleId
+      this.listParams.PassengerPhone = this.form.PassengerPhone
+        ? String(this.form.PassengerPhone).trim()
+        : null
+      this.listParams.OrderNo = this.form.OrderNo
+        ? String(this.form.OrderNo).trim()
+        : null
 
       console.log(this.listParams)
 
@@ -1543,6 +1746,48 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* 搜索筛选表单：强制一行铺开，缩小 label 与控件宽度 */
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 0;
+
+  ::v-deep .el-form-item {
+    margin-bottom: 0;
+    margin-right: 10px;
+  }
+  ::v-deep .el-form-item__label {
+    float: none;
+    display: inline-block;
+    width: auto;
+    padding-right: 4px;
+    font-size: 12px;
+    line-height: 28px;
+  }
+  ::v-deep .el-form-item__content {
+    margin-left: 0 !important;
+    line-height: 28px;
+  }
+  /* 下拉 / 输入：给够宽度，保证内容完整显示 */
+  ::v-deep .el-select,
+  ::v-deep .el-input {
+    width: 180px;
+  }
+  /* 车牌搜索：车牌短，收窄节省横向空间 */
+
+  /* 筛选时间段：日期范围，内容长，单独拉宽 */
+  ::v-deep .el-date-editor.el-date-editor--daterange {
+    width: 380px;
+  }
+  ::v-deep .el-select .el-input__inner,
+  ::v-deep .el-input__inner,
+  ::v-deep .el-date-editor .el-input__inner {
+    height: 28px;
+    line-height: 28px;
+    font-size: 12px;
+  }
+}
 .card-head {
   display: flex;
   align-items: center;

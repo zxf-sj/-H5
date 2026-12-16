@@ -499,12 +499,29 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="司机" prop="DriverId">
+        <el-form-item label="原始司机" prop="PlanDriverId">
+          <el-select
+            v-model="editForm.PlanDriverId"
+            filterable
+            clearable
+            placeholder="选择原始司机"
+            class="full"
+            :loading="dictLoading"
+          >
+            <el-option
+              v-for="item in driverList"
+              :key="item.Id"
+              :label="item.Name || item.DriverName"
+              :value="item.Id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="实际司机" prop="DriverId">
           <el-select
             v-model="editForm.DriverId"
             filterable
             clearable
-            placeholder="选择司机"
+            placeholder="选择实际司机"
             class="full"
             :loading="dictLoading"
           >
@@ -702,8 +719,11 @@ export default {
       editForm: {},
       editRules: {
         LineId: [{ required: true, message: '请选择线路', trigger: 'change' }],
+        PlanDriverId: [
+          { required: true, message: '请选择原始司机', trigger: 'change' },
+        ],
         DriverId: [
-          { required: true, message: '请选择司机', trigger: 'change' },
+          { required: true, message: '请选择实际司机', trigger: 'change' },
         ],
         ScheduleDate: [
           { required: true, message: '请选择班次日期', trigger: 'change' },
@@ -910,6 +930,7 @@ export default {
       this.editForm = {
         Id: row.Id,
         LineId: row.LineId,
+        PlanDriverId: this.resolvePlanDriverId(row),
         DriverId: row.DriverId || '',
         VehicleId: row.VehicleId,
         ScheduleDate: row.ScheduleDate || String(dt).slice(0, 10),
@@ -927,6 +948,26 @@ export default {
         if (this.$refs.editForm) this.$refs.editForm.clearValidate()
       })
     },
+    // 原始司机回显：行里可能只给 PlanDriver_Name 而没给 Id，按司机字典反查
+    resolvePlanDriverId(row) {
+      const candidates = [
+        row.PlanDriverId,
+        row.PlanDriver_Id,
+        row.PlanDriverID,
+        row.OriginalDriverId,
+      ].filter((v) => v !== null && v !== undefined && v !== '')
+      // 1) 有 Id 时按字典匹配，顺便统一类型，避免字符串/数字不相等导致下拉不回显名称
+      for (const c of candidates) {
+        const hit = this.driverList.find((d) => String(d.Id) === String(c))
+        if (hit) return hit.Id
+      }
+      if (candidates.length) return candidates[0]
+      // 2) 没有 Id 时用司机姓名反查
+      const name = row.PlanDriver_Name || row.PlanDriverName
+      if (!name) return ''
+      const hit = this.driverList.find((d) => (d.Name || d.DriverName) === name)
+      return hit ? hit.Id : ''
+    },
     // 统一时间格式为 yyyy-MM-dd HH:mm:ss
     normalizeTime(v) {
       const s = String(v).replace('T', ' ')
@@ -943,6 +984,7 @@ export default {
             method: 'post',
             data: {
               LineId: this.editForm.LineId,
+              PlanDriver: this.editForm.PlanDriverId,
               DriverId: this.editForm.DriverId,
               VehicleId: this.editForm.VehicleId,
               ScheduleDate: this.editForm.ScheduleDate,

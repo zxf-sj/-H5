@@ -2,322 +2,352 @@
   <div class="bus-order">
     <div class="flow-layout">
       <div class="flow-main">
-    <!-- ==================== 路线 + 日期 ==================== -->
-    <div class="panel">
-      <div class="panel__head">
-        <span class="panel__title">大巴路线</span>
-        <span class="panel__tip">可选日期：今天起 2 天内</span>
-      </div>
-      <el-form :inline="true" size="small">
-        <el-form-item label="线路">
-          <el-select
-            v-model="routeId"
-            filterable
-            clearable
-            placeholder="选择线路"
-            class="line-select"
-            @change="onRouteChange"
-          >
-            <el-option
-              v-for="item in routes"
-              :key="item.startId + ',' + item.endId"
-              :label="item.startName + ' → ' + item.endName"
-              :value="item.startId + ',' + item.endId"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="路线">
-          <el-select
-            v-model="lineId"
-            filterable
-            clearable
-            placeholder="选择路线"
-            class="line-select"
-            :loading="lineLoading"
-            @change="onLineChange"
-          >
-            <el-option
-              v-for="item in lines"
-              :key="item.Id"
-              :label="item.LineName"
-              :value="item.Id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="日期">
-          <el-date-picker
-            v-model="today"
-            type="date"
-            value-format="yyyy-MM-dd"
-            placeholder="选择日期"
-            :picker-options="datePickerOptions"
-            class="line-select"
-            @change="onDateChange"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button
-            type="primary"
-            :loading="scheduleLoading"
-            @click="searchSchedules"
-            >查询班次</el-button
-          >
-          <el-button @click="loadRoutes">刷新路线</el-button>
-        </el-form-item>
-      </el-form>
-      <!-- 热门站点：接口返回的 Bus_HotSiteList，多选作为 SearchSiteId 过滤班次 -->
-      <div v-if="hotSites.length" class="hot-sites">
-        <span class="hot-sites__label">热门站点：</span>
-        <el-button
-          v-for="site in hotSites"
-          :key="site.Id"
-          size="mini"
-          class="hot-sites__btn"
-          :type="isHotSiteActive(site) ? 'primary' : ''"
-          @click="toggleHotSite(site)"
-          >{{ site.Name }}</el-button
-        >
-      </div>
-    </div>
-
-    <!-- ==================== 班次 ==================== -->
-    <div class="panel">
-      <div class="panel__head">
-        <span class="panel__title">
-          班次
-          <span class="panel__tip" v-if="orderLine.LineName">
-            {{ orderLine.LineName }} · {{ today }}
-          </span>
-        </span>
-      </div>
-      <div v-loading="scheduleLoading" class="schedule-wrap">
-        <div v-if="!schedules.length && !scheduleLoading" class="empty">
-          {{
-            lineId
-              ? '该路线当天暂无可售班次，换个日期或路线试试'
-              : '请先在上方选择路线和日期，点击「查询班次」'
-          }}
-        </div>
-        <div v-else class="schedule-list">
-          <div
-            v-for="item in schedules"
-            :key="item.Id"
-            class="schedule-card"
-            :class="{
-              'is-disabled': !canBuy(item),
-              'is-picked': schedule.Id === item.Id,
-            }"
-          >
-            <div class="schedule-card__time">
-              {{ (item.DepartureTime || '').slice(11, 16) }}
-            </div>
-            <div class="schedule-card__route">
-              {{ item.StartSiteName || '-' }}
-              <i class="el-icon-right"></i>
-              {{ item.EndSiteName || '-' }}
-            </div>
-            <div class="schedule-card__meta">
-              <span>余 {{ item.EmptySeat }} / {{ item.SeatTotal }} 座</span>
-              <span class="price">票价 ¥ {{ item.TicketPrice }}</span>
-            </div>
-            <div class="schedule-card__child">原价 ¥ {{ item.SitePrice }}</div>
-            <div class="schedule-card__foot">
-              <!-- <el-tag size="mini" type="info">{{
-                item.IsStart_Name || '-'
-              }}</el-tag> -->
+        <!-- ==================== 路线 + 日期 ==================== -->
+        <div class="panel">
+          <div class="panel__head">
+            <span class="panel__title">大巴路线</span>
+            <span class="panel__tip">可选日期：今天起 2 天内</span>
+          </div>
+          <el-form :inline="true" size="small">
+            <el-form-item label="线路">
+              <el-select
+                v-model="routeId"
+                filterable
+                clearable
+                placeholder="选择线路"
+                class="line-select"
+                @change="onRouteChange"
+              >
+                <el-option
+                  v-for="item in routes"
+                  :key="item.startId + ',' + item.endId"
+                  :label="item.startName + ' → ' + item.endName"
+                  :value="item.startId + ',' + item.endId"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="路线">
+              <el-select
+                v-model="lineId"
+                filterable
+                clearable
+                placeholder="选择路线"
+                class="line-select"
+                :loading="lineLoading"
+                @change="onLineChange"
+              >
+                <el-option
+                  v-for="item in lines"
+                  :key="item.Id"
+                  :label="item.LineName"
+                  :value="item.Id"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="日期">
+              <el-date-picker
+                v-model="today"
+                type="date"
+                value-format="yyyy-MM-dd"
+                placeholder="选择日期"
+                :picker-options="datePickerOptions"
+                class="line-select"
+                @change="onDateChange"
+              />
+            </el-form-item>
+            <el-form-item>
               <el-button
                 type="primary"
-                size="mini"
-                :disabled="!canBuy(item)"
-                @click="pickSchedule(item)"
-                >{{ schedule.Id === item.Id ? '已选择' : '选择' }}</el-button
+                :loading="scheduleLoading"
+                @click="searchSchedules"
+                >查询班次</el-button
               >
+              <el-button @click="loadRoutes">刷新路线</el-button>
+            </el-form-item>
+          </el-form>
+          <!-- 热门站点：接口返回的 Bus_HotSiteList，多选作为 SearchSiteId 过滤班次 -->
+          <div v-if="hotSites.length" class="hot-sites">
+            <span class="hot-sites__label">热门站点：</span>
+            <el-button
+              v-for="site in hotSites"
+              :key="site.Id"
+              size="mini"
+              class="hot-sites__btn"
+              :type="isHotSiteActive(site) ? 'primary' : ''"
+              @click="toggleHotSite(site)"
+              >{{ site.Name }}</el-button
+            >
+          </div>
+        </div>
+
+        <!-- ==================== 班次 ==================== -->
+        <div class="panel">
+          <div class="panel__head">
+            <span class="panel__title">
+              班次
+              <span class="panel__tip" v-if="orderLine.LineName">
+                {{ orderLine.LineName }} · {{ today }}
+              </span>
+            </span>
+          </div>
+          <div v-loading="scheduleLoading" class="schedule-wrap">
+            <div v-if="!schedules.length && !scheduleLoading" class="empty">
+              {{
+                lineId
+                  ? '该路线当天暂无可售班次，换个日期或路线试试'
+                  : '请先在上方选择路线和日期，点击「查询班次」'
+              }}
+            </div>
+            <div v-else class="schedule-list">
+              <div
+                v-for="item in schedules"
+                :key="item.Id"
+                class="schedule-card"
+                :class="{
+                  'is-disabled': !canBuy(item),
+                  'is-picked': schedule.Id === item.Id,
+                }"
+              >
+                <div class="schedule-card__time">
+                  {{ (item.DepartureTime || '').slice(11, 16) }}
+                </div>
+                <div class="schedule-card__route">
+                  {{ item.StartSiteName || '-' }}
+                  <i class="el-icon-right"></i>
+                  {{ item.EndSiteName || '-' }}
+                </div>
+                <div class="schedule-card__meta">
+                  <span>余 {{ item.EmptySeat }} / {{ item.SeatTotal }} 座</span>
+                  <span class="price">票价 ¥ {{ item.TicketPrice }}</span>
+                </div>
+                <div class="schedule-card__child">
+                  原价 ¥ {{ item.SitePrice }}
+                </div>
+                <div class="schedule-card__foot">
+                  <!-- <el-tag size="mini" type="info">{{
+                item.IsStart_Name || '-'
+              }}</el-tag> -->
+                  <el-button
+                    type="primary"
+                    size="mini"
+                    :disabled="!canBuy(item)"
+                    @click="pickSchedule(item)"
+                    >{{
+                      schedule.Id === item.Id ? '已选择' : '选择'
+                    }}</el-button
+                  >
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- ==================== 选择上车站 / 下车站 ==================== -->
-    <div class="panel">
-      <div class="panel__head">
-        <span class="panel__title">
-          选择上下车站
-          <span class="panel__tip" v-if="schedule.Id">
-            {{ schedule.DepartureTime }}
-          </span>
-        </span>
-      </div>
-      <div v-loading="siteLoading" class="site-select-wrap">
-        <div v-if="!schedule.Id" class="empty">请先在上方选择班次</div>
-        <div
-          v-else-if="
-            !startSiteList.length && !endSiteList.length && !siteLoading
-          "
-          class="empty"
-        >
-          暂无站点信息，请重新选择班次
-        </div>
-        <el-form v-else :inline="true" size="small" class="site-form">
-          <el-form-item label="上车站">
-            <el-select
-              v-model="boardSiteId"
-              filterable
-              placeholder="请选择上车站"
-              class="site-select"
+        <!-- ==================== 选择上车站 / 下车站 ==================== -->
+        <div class="panel">
+          <div class="panel__head">
+            <span class="panel__title">
+              选择上下车站
+              <span class="panel__tip" v-if="schedule.Id">
+                {{ schedule.DepartureTime }}
+              </span>
+            </span>
+          </div>
+          <div v-loading="siteLoading" class="site-select-wrap">
+            <div v-if="!schedule.Id" class="empty">请先在上方选择班次</div>
+            <div
+              v-else-if="
+                !startSiteList.length && !endSiteList.length && !siteLoading
+              "
+              class="empty"
             >
-              <el-option
-                v-for="item in startSiteList"
-                :key="item.LocationId"
-                :label="
-                  item.LocationName +
-                  ' (' +
-                  ' 计划发车时间 ' +
-                  item.ArrivalTime +
-                  ')'
-                "
-                :value="item.LocationId"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="下车站">
-            <el-select
-              v-model="alightSiteId"
-              filterable
-              placeholder="请选择下车站"
-              class="site-select"
+              暂无站点信息，请重新选择班次
+            </div>
+            <el-form v-else :inline="true" size="small" class="site-form">
+              <el-form-item label="上车站">
+                <el-select
+                  v-model="boardSiteId"
+                  filterable
+                  placeholder="请选择上车站"
+                  class="site-select"
+                >
+                  <el-option
+                    v-for="item in startSiteList"
+                    :key="item.LocationId"
+                    :label="
+                      item.LocationName +
+                      ' (' +
+                      ' 计划发车时间 ' +
+                      item.ArrivalTime +
+                      ')'
+                    "
+                    :value="item.LocationId"
+                  />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="下车站">
+                <el-select
+                  v-model="alightSiteId"
+                  filterable
+                  placeholder="请选择下车站"
+                  class="site-select"
+                >
+                  <el-option
+                    v-for="item in endSiteList"
+                    :key="item.LocationId"
+                    :label="
+                      item.LocationName +
+                      ' (' +
+                      ' 计划到达时间 ' +
+                      item.ArrivalTime +
+                      ')'
+                    "
+                    :value="item.LocationId"
+                  />
+                </el-select>
+              </el-form-item>
+            </el-form>
+          </div>
+        </div>
+
+        <!-- ==================== 乘车人 ==================== -->
+        <div class="panel">
+          <div class="panel__head">
+            <span class="panel__title">
+              乘车人（{{ passengers.length }} 人，姓名/电话/身份证必填）
+            </span>
+            <el-button type="text" size="mini" @click="addPassenger"
+              >+ 添加乘车人</el-button
             >
-              <el-option
-                v-for="item in endSiteList"
-                :key="item.LocationId"
-                :label="
-                  item.LocationName +
-                  ' (' +
-                  ' 计划到达时间 ' +
-                  item.ArrivalTime +
-                  ')'
-                "
-                :value="item.LocationId"
+          </div>
+          <div
+            v-if="!schedule.Id || !boardSiteId || !alightSiteId"
+            class="empty"
+          >
+            请先在上方选择班次和上下车站
+          </div>
+          <template v-else>
+            <div class="schedule-summary">
+              <span class="strong">{{ orderLine.LineName || '-' }}</span>
+              <span>{{ schedule.DepartureTime }}</span>
+              <span>
+                {{ boardSiteName }}
+                <i class="el-icon-right"></i>
+                {{ alightSiteName }}
+              </span>
+              <span class="price"
+                >成人 ¥ {{ money(scheduleAdultPrice) }}/人 · 儿童 ¥
+                {{ money(scheduleChildPrice) }}/人</span
+              >
+            </div>
+            <div
+              v-for="(item, index) in passengers"
+              :key="index"
+              class="pax-row"
+            >
+              <span class="pax-row__index">{{ index + 1 }}</span>
+              <el-input
+                v-model="item.Name"
+                size="mini"
+                placeholder="姓名"
+                class="pax-row__name"
               />
-            </el-select>
-          </el-form-item>
-        </el-form>
-      </div>
-    </div>
+              <el-input
+                v-model="item.Phone"
+                maxlength="11"
+                size="mini"
+                placeholder="手机号"
+                style="font-size: 22px; width: 168px"
+                class="pax-row__phone"
+                @input="onPassengerPhoneInput(index, $event)"
+              />
+              <el-button
+                type="primary"
+                size="mini"
+                class="pax-row__search"
+                :loading="item.searching"
+                @click="searchPassenger(index)"
+                >搜索</el-button
+              >
 
-    <!-- ==================== 乘车人 ==================== -->
-    <div class="panel">
-      <div class="panel__head">
-        <span class="panel__title">
-          乘车人（{{ passengers.length }} 人，姓名/电话/身份证必填）
-        </span>
-        <el-button type="text" size="mini" @click="addPassenger"
-          >+ 添加乘车人</el-button
-        >
-      </div>
-      <div v-if="!schedule.Id || !boardSiteId || !alightSiteId" class="empty">
-        请先在上方选择班次和上下车站
-      </div>
-      <template v-else>
-        <div class="schedule-summary">
-          <span class="strong">{{ orderLine.LineName || '-' }}</span>
-          <span>{{ schedule.DepartureTime }}</span>
-          <span>
-            {{ boardSiteName }}
-            <i class="el-icon-right"></i>
-            {{ alightSiteName }}
-          </span>
-          <span class="price"
-            >成人 ¥ {{ money(scheduleAdultPrice) }}/人 · 儿童 ¥
-            {{ money(scheduleChildPrice) }}/人</span
-          >
+              <el-input
+                v-model="item.IdCard"
+                size="mini"
+                maxlength="18"
+                placeholder="身份证号"
+                class="pax-row__idcard"
+                :class="{ 'is-error': item.idCardError }"
+                @blur="validateIdCard(item)"
+                @input="item.idCardError = ''"
+              />
+              <span v-if="item.idCardError" class="pax-row__err">{{
+                item.idCardError
+              }}</span>
+              <el-select
+                v-model="item.isChild"
+                size="mini"
+                class="pax-row__type"
+              >
+                <el-option label="成人" :value="false" />
+                <el-option label="儿童" :value="true" />
+              </el-select>
+              <span class="pax-row__price"
+                >¥{{
+                  money(item.isChild ? scheduleChildPrice : scheduleAdultPrice)
+                }}</span
+              >
+              <el-button
+                type="text"
+                size="mini"
+                class="danger-text"
+                :disabled="passengers.length === 1"
+                @click="removePassenger(index)"
+                >删除</el-button
+              >
+            </div>
+          </template>
         </div>
-        <div v-for="(item, index) in passengers" :key="index" class="pax-row">
-          <span class="pax-row__index">{{ index + 1 }}</span>
-          <el-input
-            v-model="item.Name"
-            size="mini"
-            placeholder="姓名（必填）"
-            class="pax-row__name"
-          />
-          <el-input
-            v-model="item.Phone"
-            size="mini"
-            maxlength="11"
-            placeholder="手机号（必填）"
-            class="pax-row__phone"
-          />
-          <el-input
-            v-model="item.IdCard"
-            size="mini"
-            maxlength="18"
-            placeholder="身份证号（必填）"
-            class="pax-row__idcard"
-            :class="{ 'is-error': item.idCardError }"
-            @blur="validateIdCard(item)"
-            @input="item.idCardError = ''"
-          />
-          <span v-if="item.idCardError" class="pax-row__err">{{
-            item.idCardError
-          }}</span>
-          <el-select v-model="item.isChild" size="mini" class="pax-row__type">
-            <el-option label="成人" :value="false" />
-            <el-option label="儿童" :value="true" />
-          </el-select>
-          <span class="pax-row__price"
-            >¥{{
-              money(item.isChild ? scheduleChildPrice : scheduleAdultPrice)
-            }}</span
-          >
-          <el-button
-            type="text"
-            size="mini"
-            class="danger-text"
-            :disabled="passengers.length === 1"
-            @click="removePassenger(index)"
-            >删除</el-button
-          >
+
+        <!-- ==================== 联系人 & 提交 ==================== -->
+        <div class="panel">
+          <div class="panel__title">联系人 & 提交</div>
+          <el-form label-width="110px" size="mini" class="confirm-form">
+            <el-form-item label="联系人电话" required>
+              <el-input
+                v-model="contactPhone"
+                maxlength="11"
+                style="font-size: 22px; width: 168px"
+                placeholder="联系人手机号"
+                class="form-input"
+              />
+            </el-form-item>
+            <el-form-item label="备注">
+              <el-input
+                v-model="remark"
+                placeholder="选填"
+                class="form-input"
+              />
+            </el-form-item>
+            <el-form-item label="合计">
+              <span class="total" v-if="schedule.Id"
+                >¥ {{ money(orderTotal) }}</span
+              >
+              <span class="total" v-else>¥ 0.00</span>
+              <span class="panel__tip" v-if="schedule.Id">
+                （成人 ¥{{ money(scheduleAdultPrice) }} × {{ adultCount
+                }}<template v-if="childCount">
+                  · 儿童 ¥{{ money(scheduleChildPrice) }} ×
+                  {{ childCount }} </template
+                >）
+              </span>
+            </el-form-item>
+          </el-form>
+          <div class="submit-bar">
+            <el-button @click="resetFlow">重新开始</el-button>
+            <el-button type="primary" :loading="submitting" @click="submitOrder"
+              >提交订单</el-button
+            >
+          </div>
         </div>
-      </template>
-    </div>
-
-    <!-- ==================== 联系人 & 提交 ==================== -->
-    <div class="panel">
-      <div class="panel__title">联系人 & 提交</div>
-      <el-form label-width="110px" size="mini" class="confirm-form">
-        <el-form-item label="联系人电话" required>
-          <el-input
-            v-model="contactPhone"
-            maxlength="11"
-            placeholder="订单联系人手机号"
-            class="form-input"
-          />
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="remark" placeholder="选填" class="form-input" />
-        </el-form-item>
-        <el-form-item label="合计">
-          <span class="total" v-if="schedule.Id"
-            >¥ {{ money(orderTotal) }}</span
-          >
-          <span class="total" v-else>¥ 0.00</span>
-          <span class="panel__tip" v-if="schedule.Id">
-            （成人 ¥{{ money(scheduleAdultPrice) }} × {{ adultCount
-            }}<template v-if="childCount">
-              · 儿童 ¥{{ money(scheduleChildPrice) }} ×
-              {{ childCount }} </template
-            >）
-          </span>
-        </el-form-item>
-      </el-form>
-      <div class="submit-bar">
-        <el-button @click="resetFlow">重新开始</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitOrder"
-          >提交订单</el-button
-        >
-      </div>
-    </div>
-
       </div>
 
       <!-- ==================== 右侧：站点地图 ==================== -->
@@ -397,7 +427,8 @@
         <div class="cp-row">
           <span class="cp-label">班次</span>
           <span
-            >{{ today }} {{ (schedule.DepartureTime || '').slice(11, 16) }}</span
+            >{{ today }}
+            {{ (schedule.DepartureTime || '').slice(11, 16) }}</span
           >
         </div>
         <div class="cp-row">
@@ -430,9 +461,7 @@
             <template slot-scope="scope"
               >¥{{
                 money(
-                  scope.row.isChild
-                    ? scheduleChildPrice
-                    : scheduleAdultPrice,
+                  scope.row.isChild ? scheduleChildPrice : scheduleAdultPrice,
                 )
               }}</template
             >
@@ -443,8 +472,9 @@
           <span class="cp-tip"
             >（成人 ¥{{ money(scheduleAdultPrice) }} × {{ adultCount
             }}<template v-if="childCount">
-              · 儿童 ¥{{ money(scheduleChildPrice) }} × {{ childCount }}
-            </template>）</span
+              · 儿童 ¥{{ money(scheduleChildPrice) }} ×
+              {{ childCount }} </template
+            >）</span
           >
         </div>
       </div>
@@ -551,7 +581,14 @@ export default {
       boardSiteId: null,
       alightSiteId: null,
       passengers: [
-        { Name: '', Phone: '', IdCard: '', idCardError: '', isChild: false },
+        {
+          Name: '',
+          Phone: '',
+          IdCard: '',
+          idCardError: '',
+          isChild: false,
+          searching: false,
+        },
       ],
       contactPhone: '',
       remark: '',
@@ -696,10 +733,7 @@ export default {
       map.clearOverlays()
       this.siteMarkers = []
       this.siteMapSites.forEach((s) => {
-        const point = new BMapGL.Point(
-          Number(s.Longitude),
-          Number(s.Latitude),
-        )
+        const point = new BMapGL.Point(Number(s.Longitude), Number(s.Latitude))
         const marker = new BMapGL.Marker(point)
         marker.addEventListener('click', () => this.openSiteInfo(s, point))
         this.siteMarkers.push(marker)
@@ -972,6 +1006,49 @@ export default {
         this.siteLoading = false
       }
     },
+    // 第一位乘车人填写手机号时，同步到下方「联系人电话」；反向不同步
+    onPassengerPhoneInput(index, value) {
+      if (index === 0) {
+        this.contactPhone = value
+      }
+    },
+    // 乘车人搜索：手机号必填，按手机号查询并回填姓名/身份证
+    async searchPassenger(index) {
+      const item = this.passengers[index]
+      const phone = String(item.Phone || '').trim()
+      if (!phone) {
+        Message.warning('请先填写手机号')
+        return
+      }
+      if (!/^1[3-9]\d{9}$/.test(phone)) {
+        Message.warning('请输入正确的手机号后再搜索')
+        return
+      }
+      item.searching = true
+      try {
+        const res = await request({
+          url: '/BusOrder/GetMemberCardInfo',
+          method: 'get',
+          params: { phone: phone },
+        })
+        const raw = res.data
+        const data = Array.isArray(raw) ? raw[0] : raw
+        if (!data || !data.RealName) {
+          Message.warning('未查询到该手机号对应的乘客信息')
+          return
+        }
+        item.Name = data.RealName
+        if (data.IdCard) {
+          item.IdCard = data.IdCard
+          item.idCardError = ''
+        }
+        Message.success('已回填乘客信息')
+      } catch (e) {
+        // 错误提示由 request 拦截器统一弹出
+      } finally {
+        item.searching = false
+      }
+    },
     addPassenger() {
       this.passengers.push({
         Name: '',
@@ -979,6 +1056,7 @@ export default {
         IdCard: '',
         idCardError: '',
         isChild: false,
+        searching: false,
       })
     },
     removePassenger(index) {
@@ -1090,7 +1168,14 @@ export default {
       this.boardSiteId = null
       this.alightSiteId = null
       this.passengers = [
-        { Name: '', Phone: '', IdCard: '', idCardError: '', isChild: false },
+        {
+          Name: '',
+          Phone: '',
+          IdCard: '',
+          idCardError: '',
+          isChild: false,
+          searching: false,
+        },
       ]
       this.contactPhone = ''
       this.remark = ''
@@ -1388,6 +1473,9 @@ export default {
     }
     &__phone {
       width: 160px;
+      margin-right: 8px;
+    }
+    &__search {
       margin-right: 8px;
     }
     &__type {
