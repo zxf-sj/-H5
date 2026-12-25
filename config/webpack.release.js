@@ -17,7 +17,9 @@ const PAGE_FILES = {
   Home: 'BusOrderList.html',
   BusAdmin: 'BusLineSiteMgr.html',
   BusOrderFlow: 'CreateBusOrder.html',
-  BusOperations: 'BusCapacity.html'
+  BusOperations: 'BusCapacity.html',
+  BusPassengerList: 'OrderPassengerList.html',
+  BusScanLog: 'BusScanLog.html'
 };
 
 /**

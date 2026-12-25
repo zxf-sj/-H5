@@ -25,6 +25,20 @@
             @click="$router.push('/bus-operations')"
             >运营时刻</el-button
           >
+          <el-button
+            type="primary"
+            size="mini"
+            plain
+            @click="$router.push('/bus-passengers')"
+            >订单乘车人信息列表</el-button
+          >
+          <el-button
+            type="primary"
+            size="mini"
+            plain
+            @click="$router.push('/bus-scan-log')"
+            >设备日志</el-button
+          >
         </div>
       </div>
       <el-form :inline="true" size="small" class="search-form">

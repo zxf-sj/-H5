@@ -13,7 +13,9 @@
     "build:admin": "webpack --config config/webpack.page.js --env page=BusAdmin",
     "build:operations": "webpack --config config/webpack.page.js --env page=BusOperations",
     "build:order": "webpack --config config/webpack.page.js --env page=BusOrderFlow",
-    "build:pages": "npm run build:home && npm run build:admin && npm run build:operations && npm run build:order",
+    "build:passengers": "webpack --config config/webpack.page.js --env page=BusPassengerList",
+    "build:scanlog": "webpack --config config/webpack.page.js --env page=BusScanLog",
+    "build:pages": "npm run build:home && npm run build:admin && npm run build:operations && npm run build:order && npm run build:passengers && npm run build:scanlog",
     "start": "npm run dev"
   },
   "dependencies": {

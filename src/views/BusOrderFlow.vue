@@ -256,7 +256,7 @@
                 maxlength="11"
                 size="mini"
                 placeholder="手机号"
-                style="font-size: 22px; width: 168px"
+                style="font-size: 18px; width: 168px"
                 class="pax-row__phone"
                 @input="onPassengerPhoneInput(index, $event)"
               />
@@ -315,7 +315,7 @@
               <el-input
                 v-model="contactPhone"
                 maxlength="11"
-                style="font-size: 22px; width: 168px"
+                style="font-size: 18px; width: 168px"
                 placeholder="联系人手机号"
                 class="form-input"
               />
